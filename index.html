@@ -1,17 +1,402 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080d12"><title>エルゼン王国 星灯りの育成物語</title>
-<style>
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d12;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-#canvas-viewport{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#canvas-surface{position:relative;width:100%;height:100%}
-#canvas-holder{position:absolute;inset:0 auto auto 0;width:100%;height:100%}
-#game-frame{position:relative;display:block;border:0;width:100%;height:100%;transform-origin:top left}
-#canvas-tools[hidden]{display:none!important}
-#canvas-tools{position:fixed;z-index:5;display:flex;gap:3px;align-items:center;padding:3px;background:#07121bd9;border-radius:6px;color:#edf1ee;box-sizing:border-box;font:12px/1.2 sans-serif}
-#canvas-tools button{box-sizing:border-box;min-width:30px;min-height:28px;border:1px solid #91a5ad88;border-radius:4px;background:#18303b;color:inherit;padding:3px 7px;font:12px/1.2 sans-serif;cursor:pointer}
-#canvas-tools button:focus-visible{outline:2px solid #f9dd9a;outline-offset:2px}
-#canvas-ratio{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%)}
-</style></head><body>
-<main id="canvas-viewport" aria-label="エルゼン王国 星灯りの育成物語"><div id="canvas-surface"><div id="canvas-holder"><iframe id="game-frame" title="エルゼン王国 星灯りの育成物語" allow="autoplay; fullscreen" src="about:blank"></iframe></div></div></main>
-<nav id="canvas-tools" aria-label="画面全体の拡大縮小" hidden><button id="canvas-minus" aria-label="画面全体を縮小">−</button><button id="canvas-plus" aria-label="画面全体を拡大">＋</button><button id="canvas-reset">全体</button><span id="canvas-ratio" role="status" aria-live="polite"></span></nav>
-<script src="whole-canvas.js?v=1"></script></body></html>
+<html lang="ja" data-scene="title">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d1522">
+  <meta name="description" content="エルゼン王国の王都リーヴェルクで36ターンの未来を育むファンタジー育成シミュレーション">
+  <meta property="og:title" content="エルゼン王国 星灯りの育成物語">
+  <meta property="og:description" content="エルゼン王国の王都リーヴェルクで36ターンの未来を育むファンタジー育成シミュレーション">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="星灯りの育成物語">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>エルゼン王国 星灯りの育成物語</title>
+  <style>
+    :root {
+      --bg-outer: radial-gradient(ellipse at 50% 30%, #1b2842 0%, #101929 58%, #090f1a 100%);
+      --fs-gold: #e4c173;
+      --fs-gold-bright: #f7df9d;
+      --fs-ivory: #fff8e2;
+      --fs-emerald-top: #1d4432;
+      --fs-emerald-bottom: #112a1f;
+    }
+
+    html[data-scene="training"] {
+      --bg-outer: radial-gradient(ellipse at 50% 45%, #2c241b 0%, #1a1510 64%, #100d0a 100%);
+    }
+
+    html[data-scene="novel-controls"],
+    html[data-scene="event"],
+    html[data-scene="report"],
+    html[data-scene="ending"],
+    html[data-scene="ending-summary"] {
+      --bg-outer: radial-gradient(ellipse at 50% 35%, #1d2f27 0%, #121e19 60%, #0b120f 100%);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1522;
+      background-image: var(--bg-outer);
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    #safe-area-probe {
+      position: fixed;
+      inset: 0;
+      padding:
+        env(safe-area-inset-top, 0px)
+        env(safe-area-inset-right, 0px)
+        env(safe-area-inset-bottom, 0px)
+        env(safe-area-inset-left, 0px);
+      pointer-events: none;
+      visibility: hidden;
+      z-index: -1;
+    }
+
+    #canvas-viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-outer);
+      transition: background 240ms ease;
+    }
+
+    #canvas-surface {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    #canvas-holder {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: hidden;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
+      background: #101929;
+    }
+
+    #game-frame {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: block;
+      border: 0;
+      margin: 0;
+      padding: 0;
+      transform-origin: 0 0;
+      background: transparent;
+    }
+
+    /* Fullscreen button harmonized with Elsen Kingdom's royal emerald & antique gold aesthetic */
+    .fs-btn {
+      position: fixed;
+      z-index: 50;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 46px;
+      padding: 10px 18px;
+      border: 2px solid var(--fs-gold);
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(29, 68, 50, 0.96) 0%, rgba(17, 42, 31, 0.98) 100%);
+      color: var(--fs-ivory);
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, system-ui, sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 245, 206, 0.38),
+        inset 0 -1px 0 rgba(8, 22, 16, 0.6),
+        0 4px 16px rgba(3, 8, 14, 0.72),
+        0 0 0 1px rgba(8, 18, 15, 0.85);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      transition: transform 120ms ease, filter 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .fs-btn:hover {
+      filter: brightness(1.1);
+      border-color: var(--fs-gold-bright);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 248, 218, 0.5),
+        0 6px 20px rgba(3, 8, 14, 0.8),
+        0 0 14px rgba(228, 193, 115, 0.35);
+    }
+
+    .fs-btn:active {
+      transform: scale(0.97);
+    }
+
+    .fs-btn:focus-visible {
+      outline: 3px solid #ffe99e;
+      outline-offset: 2px;
+    }
+
+    .fs-btn[data-active="true"] {
+      background: linear-gradient(180deg, rgba(44, 54, 48, 0.96) 0%, rgba(22, 31, 28, 0.98) 100%);
+      border-color: #d9ba76;
+    }
+
+    /* Compact gameplay sizing only when overlaid inside short landscape viewports */
+    .fs-btn[data-compact="true"] {
+      min-height: 36px;
+      padding: 6px 12px;
+      gap: 6px;
+      font-size: 12px;
+      border-radius: 8px;
+      letter-spacing: 0.06em;
+    }
+
+    .fs-btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      flex: none;
+      color: var(--fs-gold-bright);
+    }
+
+    .fs-btn[data-compact="true"] .fs-btn-icon {
+      width: 15px;
+      height: 15px;
+    }
+
+    .fs-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .fs-btn[data-active="false"] .fs-svg-exit,
+    .fs-btn[data-active="true"] .fs-svg-enter {
+      display: none;
+    }
+
+    @media (max-width: 480px) {
+      .fs-btn:not([data-compact="true"]) {
+        min-height: 44px;
+        padding: 10px 15px;
+        font-size: 13.5px;
+      }
+    }
+
+    /* Non-blocking hint toast (e.g. iPhone Home Screen guide or unsupported browser) */
+    .fs-toast[hidden] {
+      display: none !important;
+    }
+
+    .fs-toast {
+      position: fixed;
+      z-index: 60;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      max-width: min(360px, calc(100vw - 24px));
+      padding: 12px 14px;
+      border: 1.5px solid var(--fs-gold);
+      border-radius: 10px;
+      background: rgba(16, 34, 27, 0.96);
+      color: #fff6de;
+      font: 600 13px/1.55 "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .fs-toast-text {
+      margin: 0;
+      flex: 1 1 auto;
+    }
+
+    .fs-toast-close {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid rgba(228, 193, 115, 0.55);
+      border-radius: 6px;
+      background: rgba(255, 248, 224, 0.08);
+      color: #fff6de;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .fs-toast-close:focus-visible {
+      outline: 2px solid #ffe99e;
+      outline-offset: 1px;
+    }
+
+    /* Portrait orientation recommendation banner placed in lower surplus margin */
+    .rotate-guide[hidden] {
+      display: none !important;
+    }
+
+    .rotate-guide {
+      position: fixed;
+      z-index: 45;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: min(420px, calc(100vw - 24px));
+      padding: 12px 14px;
+      border: 1.5px solid rgba(228, 193, 115, 0.85);
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(22, 46, 37, 0.95) 0%, rgba(13, 29, 24, 0.97) 100%);
+      color: #fff6de;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .rotate-guide-icon {
+      flex: none;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(228, 193, 115, 0.5);
+      border-radius: 8px;
+      background: rgba(228, 193, 115, 0.12);
+      color: var(--fs-gold-bright);
+    }
+
+    .rotate-guide-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .rotate-guide-body {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .rotate-guide-body strong {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff5d4;
+      line-height: 1.35;
+    }
+
+    .rotate-guide-body span {
+      font-size: 12px;
+      color: #dfd6bc;
+      line-height: 1.4;
+    }
+
+    .rotate-guide-close {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid rgba(228, 193, 115, 0.5);
+      border-radius: 7px;
+      background: rgba(255, 248, 224, 0.08);
+      color: #fff6de;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .rotate-guide-close:focus-visible {
+      outline: 2px solid #ffe99e;
+      outline-offset: 1px;
+    }
+  </style>
+</head>
+<body>
+  <div id="safe-area-probe" aria-hidden="true"></div>
+
+  <main id="canvas-viewport" aria-label="エルゼン王国 星灯りの育成物語">
+    <div id="canvas-surface">
+      <div id="canvas-holder">
+        <iframe
+          id="game-frame"
+          title="エルゼン王国 星灯りの育成物語"
+          allow="autoplay; fullscreen"
+          allowfullscreen
+          src="about:blank"
+        ></iframe>
+      </div>
+    </div>
+  </main>
+
+  <button
+    id="fullscreen-btn"
+    type="button"
+    class="fs-btn"
+    data-active="false"
+    data-scene="title"
+    data-compact="false"
+    aria-pressed="false"
+    aria-label="全画面表示に切り替え"
+  >
+    <span class="fs-btn-icon" aria-hidden="true">
+      <svg class="fs-svg fs-svg-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 3 21 3 21 9"></polyline>
+        <line x1="21" y1="3" x2="14" y2="10"></line>
+        <polyline points="9 21 3 21 3 15"></polyline>
+        <line x1="3" y1="21" x2="10" y2="14"></line>
+        <polyline points="3 9 3 3 9 3"></polyline>
+        <polyline points="21 15 21 21 15 21"></polyline>
+      </svg>
+      <svg class="fs-svg fs-svg-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="14 10 14 4"></polyline>
+        <polyline points="14 10 20 10"></polyline>
+        <line x1="21" y1="3" x2="14" y2="10"></line>
+        <polyline points="10 14 10 20"></polyline>
+        <polyline points="10 14 4 14"></polyline>
+        <line x1="3" y1="21" x2="10" y2="14"></line>
+      </svg>
+    </span>
+    <span class="fs-btn-label" id="fullscreen-btn-label">FULLSCREEN</span>
+  </button>
+
+  <div id="fullscreen-toast" class="fs-toast" role="status" aria-live="polite" hidden>
+    <p id="fullscreen-toast-text" class="fs-toast-text"></p>
+    <button id="fullscreen-toast-close" type="button" class="fs-toast-close" aria-label="案内を閉じる">×</button>
+  </div>
+
+  <aside id="rotate-guide" class="rotate-guide" role="region" aria-label="横画面表示の案内" hidden>
+    <span class="rotate-guide-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="7" y="2" width="10" height="16" rx="2"></rect>
+        <line x1="12" y1="15" x2="12.01" y2="15"></line>
+        <path d="M21 12a9 9 0 0 1-9 9"></path>
+        <polyline points="15 18 12 21 15 24" transform="translate(0 -3)"></polyline>
+      </svg>
+    </span>
+    <div class="rotate-guide-body">
+      <strong>横画面でのプレイをおすすめします</strong>
+      <span>端末を横向きにすると、画面をより大きく快適に表示できます。</span>
+    </div>
+    <button id="rotate-guide-close" type="button" class="rotate-guide-close" aria-label="案内を閉じる">×</button>
+  </aside>
+
+  <script src="whole-canvas.js?v=4"></script>
+</body>
+</html>

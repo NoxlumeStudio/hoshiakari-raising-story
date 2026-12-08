@@ -1,0 +1,12 @@
+{
+  "name": "エルゼン王国 星灯りの育成物語",
+  "short_name": "星灯りの育成物語",
+  "description": "エルゼン王国の王都リーヴェルクで36ターンの未来を育むファンタジー育成シミュレーション",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0d1522",
+  "theme_color": "#0d1522",
+  "lang": "ja"
+}
