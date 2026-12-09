@@ -29,6 +29,7 @@
     if (app.querySelector('.ending-summary')) return 'ending-summary';
     if (app.querySelector('.ending-screen')) return 'ending';
     if (app.querySelector('.report-screen')) return 'report';
+    if (app.querySelector('.opening-stage')) return 'opening';
     if (app.querySelector('.novel-controls')) return 'novel-controls';
     if (app.querySelector('.event-screen')) return 'event';
     return 'other';

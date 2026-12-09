@@ -10,9 +10,6 @@
   // Exact native design resolution of title_screen.webp & elsen_training_ui_bg_v2.webp (16:9 class)
   const design = { width: 1672, height: 941 };
 
-  // Scenes that have native controls near the top-right corner of the 16:9 stage
-  const TOP_RIGHT_BUSY_SCENES = new Set(['training', 'novel-controls', 'ending']);
-
   function computeGeometry(availLeft, availTop, availWidth, availHeight) {
     const safeW = Math.max(1, availWidth);
     const safeH = Math.max(1, availHeight);
@@ -149,6 +146,9 @@
     const holder = doc.getElementById('canvas-holder');
     const fsBtn = doc.getElementById('fullscreen-btn');
     const fsLabel = doc.getElementById('fullscreen-btn-label');
+    const fsPrompt = doc.getElementById('fullscreen-prompt');
+    const fsPromptAction = doc.getElementById('fullscreen-prompt-action');
+    const fsPromptClose = doc.getElementById('fullscreen-prompt-close');
     const toast = doc.getElementById('fullscreen-toast');
     const toastText = doc.getElementById('fullscreen-toast-text');
     const toastClose = doc.getElementById('fullscreen-toast-close');
@@ -159,6 +159,7 @@
 
     let currentScene = 'title';
     let dismissRotate = false;
+    let dismissPrompt = false;
     let toastTimer = null;
     let paintQueued = false;
     let settleTimers = [];
@@ -216,9 +217,11 @@
     function syncFullscreenButtonState() {
       if (!fsBtn || !fsLabel) return;
       const active = Boolean(getFullscreenElement(doc));
+      const label = active ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
       fsBtn.dataset.active = active ? 'true' : 'false';
       fsBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      fsLabel.textContent = active ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
+      fsLabel.textContent = label;
+      fsBtn.title = label;
       fsBtn.setAttribute(
         'aria-label',
         active ? '全画面表示を解除' : '全画面表示に切り替え'
@@ -233,53 +236,86 @@
       const availTop = vp.offsetTop + insets.top;
       const availBottom = vp.offsetTop + vp.height - insets.bottom;
       const isTitle = currentScene === 'title';
-      const isBusyTopRight = TOP_RIGHT_BUSY_SCENES.has(currentScene);
+      const isFullscreen = Boolean(getFullscreenElement(doc));
 
-      // Keep button prominent on title screen; allow sleeker height only when overlaying
-      // top gameplay bar on short landscape screens.
+      // Title screen: full button with text & icon; Gameplay: discreet translucent icon anchored inside the game stage
+      const iconOnly = !isTitle;
       const topMargin = geom.top - availTop;
-      const rightMargin = availRight - geom.right;
-      const stageTouchesTopRight = topMargin < 54 && rightMargin < 168;
-      const compactGameplay = !isTitle && isBusyTopRight && stageTouchesTopRight && vp.height < 560;
+      const isPortrait = vp.height > vp.width * 1.1;
 
       fsBtn.dataset.scene = currentScene;
-      fsBtn.dataset.compact = compactGameplay ? 'true' : 'false';
+      fsBtn.dataset.iconOnly = iconOnly ? 'true' : 'false';
+      fsBtn.dataset.compact = 'false';
 
-      if (isTitle || !isBusyTopRight || !stageTouchesTopRight) {
-        // Place cleanly at top-right (Title screen always top-right; gameplay also top-right
-        // whenever corner is free or letterbox margin accommodates the button).
-        const edgeX = isTitle ? Math.max(10, Math.min(16, vp.width * 0.014)) : 12;
+      if (isTitle) {
+        fsBtn.style.removeProperty('--fs-icon-size');
+        const edgeX = Math.max(10, Math.min(16, geom.width * 0.014));
+        const stageRightInset = Math.max(insets.right + edgeX, vp.width - geom.right + edgeX);
         let topPx;
-        if (topMargin >= 68) {
-          // Tall top letterbox (e.g. portrait phone / 4:3 tablet): sit just above the stage
-          // with comfortable clearance so the button never overlaps the title logo.
+        if (isPortrait && topMargin >= 110) {
+          // On tall portrait mobile screens, place just above the narrow title stage for easy tapping
           const btnH = fsBtn.offsetHeight || 46;
           topPx = Math.max(availTop + 14, geom.top - btnH - 16);
-        } else if (isTitle) {
-          const edgeY = Math.max(16, Math.min(28, vp.height * 0.032));
-          topPx = Math.max(availTop, geom.top) + edgeY;
-        } else if (currentScene === 'report') {
-          topPx = Math.max(availTop, geom.top) + 8;
         } else {
-          const edgeY = Math.max(14, Math.min(24, vp.height * 0.025));
-          topPx = Math.max(availTop, geom.top) + edgeY;
+          const edgeY = Math.max(14, Math.min(26, geom.height * 0.032));
+          topPx = geom.top + edgeY;
         }
         fsBtn.style.left = 'auto';
-        fsBtn.style.right = `${Math.round(insets.right + edgeX)}px`;
+        fsBtn.style.right = `${Math.round(stageRightInset)}px`;
         fsBtn.style.top = `${Math.round(topPx)}px`;
         fsBtn.style.transform = 'none';
-      } else {
-        // Gameplay scene with top-right HUD (Save/Title, Fast/Skip, Ending counter) filling top-right:
-        // Place cleanly in the open top-center gap above/between left & right HUD items.
-        const anchorX =
-          currentScene === 'training'
-            ? geom.left + geom.width * 0.49
-            : geom.left + geom.width * 0.5;
-        const topPad = compactGameplay ? 6 : 10;
+      } else if (currentScene === 'training') {
+        // Keep outer letterbox bars completely empty: dock inside the green top bar right beside the BGM slider
+        const barH = geom.height * 0.064;
+        const dockedSize = Math.round(Math.max(20, Math.min(34, barH * 0.66)));
+        fsBtn.style.setProperty('--fs-icon-size', `${dockedSize}px`);
         fsBtn.style.right = 'auto';
-        fsBtn.style.left = `${Math.round(anchorX)}px`;
-        fsBtn.style.top = `${Math.round(Math.max(availTop + topPad, geom.top + topPad))}px`;
-        fsBtn.style.transform = 'translateX(-50%)';
+        fsBtn.style.left = `${Math.round(geom.left + geom.width * 0.728 - dockedSize / 2)}px`;
+        fsBtn.style.top = `${Math.round(geom.top + (barH - dockedSize) / 2)}px`;
+        fsBtn.style.transform = 'none';
+      } else {
+        // Keep outer letterbox bars completely empty: sit neatly inside the top-right corner of the game stage
+        const cornerSize = Math.round(Math.max(22, Math.min(34, geom.height * 0.044)));
+        const stageRightPad = Math.max(insets.right + 6, vp.width - geom.right + Math.max(6, geom.width * 0.01));
+        const stageTopPad = geom.top + Math.max(6, geom.height * 0.015);
+        fsBtn.style.setProperty('--fs-icon-size', `${cornerSize}px`);
+        fsBtn.style.left = 'auto';
+        fsBtn.style.right = `${Math.round(stageRightPad)}px`;
+        fsBtn.style.top = `${Math.round(stageTopPad)}px`;
+        fsBtn.style.transform = 'none';
+      }
+
+      // Title-screen fullscreen recommendation callout (disappears once fullscreen or gameplay begins)
+      if (fsPrompt && fsPromptAction) {
+        const ios = detectIOS(win);
+        const supported = canUseFullscreen(doc);
+        const showPrompt =
+          isTitle &&
+          !isFullscreen &&
+          !isStandaloneMode(win) &&
+          !dismissPrompt &&
+          (!toast || toast.hidden) &&
+          (supported || ios);
+        fsPrompt.hidden = !showPrompt;
+        if (showPrompt) {
+          fsPromptAction.textContent =
+            !supported && ios
+              ? 'ホーム画面に追加で全画面プレイ可能'
+              : '全画面でのプレイがおすすめです';
+          const btnRect = fsBtn.getBoundingClientRect();
+          const placeLeft = isPortrait && topMargin >= 110 && btnRect.left > 240;
+          fsPrompt.dataset.side = placeLeft ? 'left' : 'below';
+          if (placeLeft) {
+            const promptH = fsPrompt.offsetHeight || 34;
+            fsPrompt.style.left = 'auto';
+            fsPrompt.style.right = `${Math.round(vp.width - btnRect.left + 12)}px`;
+            fsPrompt.style.top = `${Math.round(btnRect.top + (btnRect.height - promptH) / 2)}px`;
+          } else {
+            fsPrompt.style.left = 'auto';
+            fsPrompt.style.right = fsBtn.style.right || `${Math.round(insets.right + 12)}px`;
+            fsPrompt.style.top = `${Math.round(btnRect.bottom + 9)}px`;
+          }
+        }
       }
 
       positionToast();
@@ -394,8 +430,24 @@
       });
     }
 
+    if (fsPromptAction && fsBtn) {
+      fsPromptAction.addEventListener('click', () => {
+        fsBtn.click();
+      });
+    }
+
+    if (fsPromptClose) {
+      fsPromptClose.addEventListener('click', () => {
+        dismissPrompt = true;
+        if (fsPrompt) fsPrompt.hidden = true;
+      });
+    }
+
     if (toastClose) {
-      toastClose.addEventListener('click', hideToast);
+      toastClose.addEventListener('click', () => {
+        hideToast();
+        schedulePaint();
+      });
     }
 
     if (rotateClose) {

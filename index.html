@@ -158,14 +158,46 @@
       border-color: #d9ba76;
     }
 
-    /* Compact gameplay sizing only when overlaid inside short landscape viewports */
-    .fs-btn[data-compact="true"] {
-      min-height: 36px;
-      padding: 6px 12px;
-      gap: 6px;
-      font-size: 12px;
-      border-radius: 8px;
-      letter-spacing: 0.06em;
+    /* Discreet translucent icon-only mode during gameplay; reveals clearly on hover/focus/tap */
+    .fs-btn[data-icon-only="true"] {
+      width: var(--fs-icon-size, 32px);
+      height: var(--fs-icon-size, 32px);
+      min-height: 0;
+      padding: 0;
+      gap: 0;
+      border: 1px solid rgba(185, 156, 97, 0.55);
+      border-radius: 7px;
+      background: rgba(18, 40, 30, 0.62);
+      opacity: 0.36;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+      text-shadow: none;
+      transition: opacity 180ms ease, background 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 120ms ease;
+    }
+
+    @media (pointer: coarse) {
+      .fs-btn[data-icon-only="true"] {
+        opacity: 0.44;
+      }
+    }
+
+    /* Expand touch hit target without enlarging the visual footprint */
+    .fs-btn[data-icon-only="true"]::after {
+      content: "";
+      position: absolute;
+      inset: -7px;
+    }
+
+    .fs-btn[data-icon-only="true"]:hover,
+    .fs-btn[data-icon-only="true"]:focus-visible,
+    .fs-btn[data-icon-only="true"]:active {
+      opacity: 1;
+      background: rgba(34, 73, 54, 0.94);
+      border-color: var(--fs-gold-bright);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .fs-btn[data-icon-only="true"] .fs-btn-label {
+      display: none;
     }
 
     .fs-btn-icon {
@@ -178,9 +210,10 @@
       color: var(--fs-gold-bright);
     }
 
-    .fs-btn[data-compact="true"] .fs-btn-icon {
-      width: 15px;
-      height: 15px;
+    .fs-btn[data-icon-only="true"] .fs-btn-icon {
+      width: 56%;
+      height: 56%;
+      color: #f6e7bd;
     }
 
     .fs-svg {
@@ -195,11 +228,90 @@
     }
 
     @media (max-width: 480px) {
-      .fs-btn:not([data-compact="true"]) {
+      .fs-btn[data-icon-only="false"] {
         min-height: 44px;
         padding: 10px 15px;
         font-size: 13.5px;
       }
+    }
+
+    /* Title-screen fullscreen recommendation callout */
+    .fs-prompt[hidden] {
+      display: none !important;
+    }
+
+    .fs-prompt {
+      position: fixed;
+      z-index: 48;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: min(260px, calc(100vw - 24px));
+      padding: 7px 9px 7px 11px;
+      border: 1px solid rgba(228, 193, 115, 0.85);
+      border-radius: 9px;
+      background: rgba(14, 30, 24, 0.92);
+      color: #fff6de;
+      font: 700 12px/1.35 "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      box-shadow: 0 6px 20px rgba(3, 8, 14, 0.65);
+      backdrop-filter: blur(4px);
+    }
+
+    .fs-prompt::before {
+      content: "";
+      position: absolute;
+      top: -6px;
+      right: 26px;
+      width: 10px;
+      height: 10px;
+      background: rgba(14, 30, 24, 0.95);
+      border-top: 1px solid rgba(228, 193, 115, 0.85);
+      border-left: 1px solid rgba(228, 193, 115, 0.85);
+      transform: rotate(45deg);
+    }
+
+    .fs-prompt[data-side="left"]::before {
+      top: 50%;
+      right: -6px;
+      margin-top: -5px;
+      border-top: 1px solid rgba(228, 193, 115, 0.85);
+      border-right: 1px solid rgba(228, 193, 115, 0.85);
+      border-left: 0;
+      transform: rotate(45deg);
+    }
+
+    .fs-prompt-action {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .fs-prompt-action:hover {
+      color: var(--fs-gold-bright);
+    }
+
+    .fs-prompt-close {
+      flex: none;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 1px solid rgba(228, 193, 115, 0.45);
+      border-radius: 5px;
+      background: rgba(255, 248, 224, 0.08);
+      color: #e8dec0;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .fs-prompt-close:focus-visible,
+    .fs-prompt-action:focus-visible {
+      outline: 2px solid #ffe99e;
+      outline-offset: 2px;
     }
 
     /* Non-blocking hint toast (e.g. iPhone Home Screen guide or unsupported browser) */
@@ -351,9 +463,11 @@
     class="fs-btn"
     data-active="false"
     data-scene="title"
+    data-icon-only="false"
     data-compact="false"
     aria-pressed="false"
     aria-label="全画面表示に切り替え"
+    title="FULLSCREEN"
   >
     <span class="fs-btn-icon" aria-hidden="true">
       <svg class="fs-svg fs-svg-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -376,6 +490,11 @@
     <span class="fs-btn-label" id="fullscreen-btn-label">FULLSCREEN</span>
   </button>
 
+  <div id="fullscreen-prompt" class="fs-prompt" data-side="below" role="note" aria-label="全画面表示のおすすめ" hidden>
+    <button id="fullscreen-prompt-action" type="button" class="fs-prompt-action">全画面でのプレイがおすすめです</button>
+    <button id="fullscreen-prompt-close" type="button" class="fs-prompt-close" aria-label="案内を閉じる">×</button>
+  </div>
+
   <div id="fullscreen-toast" class="fs-toast" role="status" aria-live="polite" hidden>
     <p id="fullscreen-toast-text" class="fs-toast-text"></p>
     <button id="fullscreen-toast-close" type="button" class="fs-toast-close" aria-label="案内を閉じる">×</button>
@@ -397,6 +516,6 @@
     <button id="rotate-guide-close" type="button" class="rotate-guide-close" aria-label="案内を閉じる">×</button>
   </aside>
 
-  <script src="whole-canvas.js?v=4"></script>
+  <script src="whole-canvas.js?v=9"></script>
 </body>
 </html>

@@ -10,8 +10,8 @@ body.cinematic-mode main{padding:0;min-height:0}
 .novel-character,.report-character{position:absolute;left:-1%;top:0;bottom:0;width:62%;height:120%;z-index:2;pointer-events:none}
 .novel-portrait,.report-portrait{height:100%;width:100%;object-fit:contain;object-position:center bottom}
 .novel-location{position:absolute;left:1.5%;top:1.5%;z-index:7;border:1px solid #ccaf72;border-radius:50px;background:#213d2eea;color:#fff3cf;padding:.55% 2.4%;font-size:1.65cqw;font-weight:700;box-shadow:0 3px 10px #0006}
-.novel-controls{position:absolute;right:1.5%;top:1.5%;z-index:8;display:flex;gap:1cqw}
-.novel-control{background:#284329 url('assets/ui_button_v2.png') center/100% 100% no-repeat;border:0;color:#fff7d8;min-width:11cqw;height:3.6cqw;padding:.2cqw 1.2cqw;font:700 1.48cqw "Yu Mincho",serif;text-shadow:0 1px 2px #0008;cursor:pointer;box-shadow:none}
+.novel-controls{position:absolute;right:4.8%;top:1.5%;z-index:8;display:flex;gap:1cqw}
+.novel-control{background:transparent url('assets/ui_button_v2.png') center/100% 100% no-repeat;border:0;border-radius:999px;color:#fff7d8;min-width:11cqw;height:3.6cqw;padding:.2cqw 1.2cqw;font:700 1.48cqw "Yu Mincho",serif;text-shadow:0 1px 2px #0008;cursor:pointer;box-shadow:none}
 .novel-control:hover{filter:brightness(1.12)}
 .novel-dialogue{position:absolute;left:1%;right:1%;top:79%;height:20%;z-index:5;background:url('assets/ui_dialogue_v2.png') center/100% 100% no-repeat;display:flex;align-items:center;padding:1.6% 9% 1% 10%}
 .novel-dialogue p{font-size:1.65cqw;line-height:1.55;font-weight:700;margin:0;width:100%;max-height:90%;overflow:hidden}
@@ -46,7 +46,7 @@ body.cinematic-mode main{padding:0;min-height:0}
 /* 誕生日スチルは単独レイヤー。年齢ごとのトリミング調整に対応する。 */
 .birthday-stage .birthday-art{object-fit:contain;object-position:center center}
 .birthday-dialogue p{font-size:1.65cqw}
-.birthday-stage .novel-controls{right:1.5%;top:1.5%}
+.birthday-stage .novel-controls{right:4.8%;top:1.5%}
 /* オープニングは既存イベントのノベル枠と送りボタンを共有する。 */
 .opening-stage .opening-art{object-fit:contain;object-position:center center}
 .opening-stage .opening-dialogue p{font-size:1.65cqw;line-height:1.55;max-height:100%;overflow:hidden;white-space:pre-line;padding-right:19%}
