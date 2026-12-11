@@ -5,11 +5,11 @@ const TRACKS={daily:'assets/starlight_daily_splendid.ogg',ending:'assets/starlig
 let preferences={enabled:true,volume:22};
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object')preferences={enabled:saved.enabled!==false,volume:Math.max(0,Math.min(100,Number(saved.volume)||0))}}catch{}
 const audio=new Audio();audio.preload='none';audio.loop=true;
-let current=null,unlocked=false,fadeTimer=null,fadeGeneration=0;
+let current=null,unlocked=false,fadeTimer=null,fadeGeneration=0,pausedByBg=false;
 const targetVolume=()=>preferences.volume/100;
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(preferences))}catch{}};
 function cancelFade(){fadeGeneration++;if(fadeTimer!==null){clearInterval(fadeTimer);fadeTimer=null}}
-function safePlay(){if(!preferences.enabled||!unlocked||!current)return;try{const promise=audio.play();if(promise?.catch)promise.catch(()=>{})}catch{}}
+function safePlay(){if(!preferences.enabled||!unlocked||!current||document.hidden)return;try{const promise=audio.play();if(promise?.catch)promise.catch(()=>{})}catch{}}
 function selectTrack(next){
  if(current===next)return;
  cancelFade();
@@ -27,13 +27,18 @@ function selectTrack(next){
 function syncTrack(){const app=document.querySelector('#app');if(!app)return;
  const next=app.querySelector('.ending-screen,.ending-summary')?'ending':'daily';selectTrack(next);
 }
-function syncSound(){if(!preferences.enabled){cancelFade();audio.pause();return}audio.volume=targetVolume();safePlay()}
+function syncSound(){if(!preferences.enabled){pausedByBg=false;cancelFade();audio.pause();return}audio.volume=targetVolume();safePlay()}
+function pauseForBackground(){if(!audio.paused){pausedByBg=true;cancelFade();audio.pause()}}
+function resumeFromBackground(){if(pausedByBg&&preferences.enabled&&unlocked&&!document.hidden){pausedByBg=false;audio.volume=targetVolume();safePlay()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseForBackground();else resumeFromBackground()});
+window.addEventListener('pagehide',pauseForBackground);
+window.addEventListener('pageshow',resumeFromBackground);
 const controls=document.createElement('div');controls.id='bgm-controls';controls.setAttribute('aria-label','BGM設定');
 const toggle=document.createElement('button');toggle.type='button';toggle.id='bgm-toggle';
 const slider=document.createElement('input');slider.type='range';slider.id='bgm-volume';slider.min='0';slider.max='100';slider.step='5';slider.setAttribute('aria-label','BGMの音量');
 controls.append(toggle,slider);
 function updateControls(){toggle.textContent=preferences.enabled?'♫ BGM':'♫ OFF';toggle.setAttribute('aria-pressed',String(preferences.enabled));slider.disabled=!preferences.enabled;slider.value=preferences.volume}
-toggle.addEventListener('click',()=>{unlocked=true;preferences.enabled=!preferences.enabled;persist();updateControls();syncTrack();syncSound()});
+toggle.addEventListener('click',()=>{unlocked=true;pausedByBg=false;preferences.enabled=!preferences.enabled;persist();updateControls();syncTrack();syncSound()});
 slider.addEventListener('input',()=>{preferences.volume=Number(slider.value);persist();audio.volume=targetVolume()});
 function mount(){const stage=document.querySelector('.training-stage')||document.querySelector('.title-stage');const target=stage||document.querySelector('.top-actions');if(target&&controls.parentElement!==target)target.append(controls)}
 document.addEventListener('click',event=>{if(!event.isTrusted)return;unlocked=true;syncTrack();if(preferences.enabled)safePlay()},true);

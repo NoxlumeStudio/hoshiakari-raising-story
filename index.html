@@ -11,7 +11,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="星灯りの育成物語">
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
   <title>エルゼン王国 星灯りの育成物語</title>
   <style>
     :root {
@@ -51,6 +54,9 @@
       text-size-adjust: 100%;
       overscroll-behavior: none;
       touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
 
     #safe-area-probe {
@@ -438,6 +444,346 @@
       outline: 2px solid #ffe99e;
       outline-offset: 1px;
     }
+
+    /* Ensure hidden attribute always wins over display rules */
+    .fs-btn[hidden],
+    .pwa-title-bar[hidden],
+    .pwa-btn[hidden],
+    .pwa-update-banner[hidden],
+    .pwa-offline-badge[hidden],
+    .pwa-modal[hidden] {
+      display: none !important;
+    }
+
+    /* Title-screen PWA utility bar (install button + save transfer) harmonized with royal emerald & antique gold */
+    .pwa-title-bar {
+      position: fixed;
+      z-index: 49;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      max-width: calc(100vw - 24px);
+    }
+
+    .pwa-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border: 1.5px solid var(--fs-gold);
+      border-radius: 9px;
+      background: linear-gradient(180deg, rgba(29, 68, 50, 0.94) 0%, rgba(16, 38, 29, 0.96) 100%);
+      color: var(--fs-ivory);
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 245, 206, 0.32),
+        0 4px 14px rgba(3, 8, 14, 0.65);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+      transition: transform 120ms ease, filter 140ms ease, border-color 140ms ease;
+    }
+
+    .pwa-btn:hover {
+      filter: brightness(1.1);
+      border-color: var(--fs-gold-bright);
+    }
+
+    .pwa-btn:active {
+      transform: scale(0.97);
+    }
+
+    .pwa-btn:focus-visible {
+      outline: 3px solid #ffe99e;
+      outline-offset: 2px;
+    }
+
+    .pwa-btn-sub {
+      background: linear-gradient(180deg, rgba(25, 42, 46, 0.88) 0%, rgba(14, 25, 30, 0.92) 100%);
+      border-color: rgba(228, 193, 115, 0.68);
+      color: #f3e9cb;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 11px;
+    }
+
+    .pwa-btn-icon {
+      display: inline-flex;
+      width: 16px;
+      height: 16px;
+      flex: none;
+      color: var(--fs-gold-bright);
+    }
+
+    .pwa-btn-icon svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    @media (max-width: 540px) {
+      .pwa-btn {
+        min-height: 36px;
+        padding: 7px 11px;
+        font-size: 12px;
+      }
+      .pwa-btn-sub {
+        padding: 7px 9px;
+        font-size: 11px;
+      }
+    }
+
+    /* Safe update notification banner (shown only on Title / safe scenes) */
+    .pwa-update-banner {
+      position: fixed;
+      z-index: 65;
+      left: 50%;
+      top: 10px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: min(560px, calc(100vw - 24px));
+      padding: 9px 14px;
+      border: 1.5px solid var(--fs-gold-bright);
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(24, 56, 42, 0.97) 0%, rgba(13, 33, 25, 0.98) 100%);
+      color: var(--fs-ivory);
+      font: 700 13px/1.4 "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+    }
+
+    .pwa-update-text {
+      margin: 0;
+    }
+
+    .pwa-update-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .pwa-update-btn {
+      min-height: 32px;
+      padding: 6px 12px;
+      border: 1.5px solid var(--fs-gold-bright);
+      border-radius: 7px;
+      background: linear-gradient(180deg, #caa04f 0%, #9b732c 100%);
+      color: #102018;
+      font: 800 12px/1 "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    .pwa-update-btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+
+    .pwa-update-later {
+      min-height: 32px;
+      padding: 6px 10px;
+      border: 1px solid rgba(228, 193, 115, 0.5);
+      border-radius: 7px;
+      background: rgba(255, 248, 224, 0.08);
+      color: #ece1c2;
+      font: 700 12px/1 "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    /* Discreet offline badge (visible only when offline) */
+    .pwa-offline-badge {
+      position: fixed;
+      z-index: 55;
+      left: max(12px, env(safe-area-inset-left, 12px));
+      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border: 1px solid rgba(228, 193, 115, 0.72);
+      border-radius: 8px;
+      background: rgba(16, 30, 26, 0.9);
+      color: #f6e7c3;
+      font: 700 12px/1.2 "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      pointer-events: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .pwa-offline-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #e4c173;
+    }
+
+    /* Non-blocking modal for iOS install instructions & save backup/transfer */
+    .pwa-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top, 16px)) max(16px, env(safe-area-inset-right, 16px)) max(16px, env(safe-area-inset-bottom, 16px)) max(16px, env(safe-area-inset-left, 16px));
+      background: rgba(7, 13, 22, 0.74);
+      backdrop-filter: blur(4px);
+    }
+
+    .pwa-modal-card {
+      width: min(500px, 100%);
+      max-height: min(86vh, 620px);
+      overflow-y: auto;
+      padding: 20px 22px;
+      border: 2px solid var(--fs-gold);
+      border-radius: 14px;
+      background: linear-gradient(180deg, #173428 0%, #0f231b 100%);
+      color: var(--fs-ivory);
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78);
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    .pwa-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(228, 193, 115, 0.35);
+    }
+
+    .pwa-modal-header h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--fs-gold-bright);
+    }
+
+    .pwa-modal-close {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid rgba(228, 193, 115, 0.55);
+      border-radius: 7px;
+      background: rgba(255, 248, 224, 0.08);
+      color: var(--fs-ivory);
+      font-size: 19px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .pwa-modal-lead {
+      margin: 0 0 12px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #f2e8cc;
+    }
+
+    .pwa-step-list {
+      margin: 0 0 12px;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #fff8e2;
+    }
+
+    .pwa-modal-note {
+      margin: 10px 0 0;
+      padding: 10px 12px;
+      border-left: 3px solid var(--fs-gold);
+      border-radius: 0 8px 8px 0;
+      background: rgba(255, 248, 224, 0.06);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #e4d8b5;
+    }
+
+    .pwa-modal-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(228, 193, 115, 0.22);
+    }
+
+    .pwa-modal-section h4 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--fs-gold-bright);
+    }
+
+    .pwa-modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .pwa-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      padding: 8px 14px;
+      border: 1.5px solid var(--fs-gold);
+      border-radius: 8px;
+      background: linear-gradient(180deg, #275841 0%, #173a2b 100%);
+      color: var(--fs-ivory);
+      font: 700 12.5px/1 "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    .pwa-action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .pwa-action-secondary {
+      background: rgba(255, 248, 224, 0.1);
+      border-color: rgba(228, 193, 115, 0.55);
+    }
+
+    .pwa-backup-textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1.5px solid rgba(228, 193, 115, 0.55);
+      border-radius: 8px;
+      background: rgba(9, 19, 15, 0.85);
+      color: #fff6dc;
+      font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+      resize: vertical;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    .pwa-modal-status {
+      margin: 12px 0 0;
+      min-height: 1.4em;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .pwa-modal-status[data-tone="ok"] {
+      color: #9ce6b3;
+    }
+
+    .pwa-modal-status[data-tone="error"] {
+      color: #ffb09c;
+    }
   </style>
 </head>
 <body>
@@ -510,12 +856,59 @@
       </svg>
     </span>
     <div class="rotate-guide-body">
-      <strong>横画面でのプレイをおすすめします</strong>
-      <span>端末を横向きにすると、画面をより大きく快適に表示できます。</span>
+      <strong id="rotate-guide-title">横画面でのプレイをおすすめします</strong>
+      <span id="rotate-guide-desc">端末を横向きにすると、画面をより大きく快適に表示できます。</span>
     </div>
     <button id="rotate-guide-close" type="button" class="rotate-guide-close" aria-label="案内を閉じる">×</button>
   </aside>
 
-  <script src="whole-canvas.js?v=9"></script>
+  <div id="pwa-title-bar" class="pwa-title-bar" role="region" aria-label="アプリとセーブ管理" hidden>
+    <button id="pwa-backup-btn" type="button" class="pwa-btn pwa-btn-sub" aria-label="セーブデータの引き継ぎとバックアップ">
+      <span class="pwa-btn-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+          <polyline points="17 21 17 13 7 13 7 21"></polyline>
+          <polyline points="7 3 7 8 15 8"></polyline>
+        </svg>
+      </span>
+      <span>セーブ引き継ぎ</span>
+    </button>
+    <button id="pwa-install-btn" type="button" class="pwa-btn" aria-label="アプリとしてインストール">
+      <span class="pwa-btn-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+      </span>
+      <span>アプリとしてインストール</span>
+    </button>
+  </div>
+
+  <div id="pwa-update-banner" class="pwa-update-banner" role="status" aria-live="polite" hidden>
+    <p class="pwa-update-text">新しいバージョンが利用可能です（セーブデータは保持されます）</p>
+    <div class="pwa-update-actions">
+      <button id="pwa-update-apply" type="button" class="pwa-update-btn">今すぐ更新</button>
+      <button id="pwa-update-later" type="button" class="pwa-update-later">あとで</button>
+    </div>
+  </div>
+
+  <div id="pwa-offline-badge" class="pwa-offline-badge" role="status" aria-live="polite" hidden>
+    <span class="pwa-offline-dot" aria-hidden="true"></span>
+    <span>オフラインモードでプレイ中</span>
+  </div>
+
+  <div id="pwa-modal" class="pwa-modal" role="dialog" aria-modal="true" aria-labelledby="pwa-modal-title" hidden>
+    <div class="pwa-modal-card">
+      <div class="pwa-modal-header">
+        <h3 id="pwa-modal-title">案内</h3>
+        <button id="pwa-modal-close" type="button" class="pwa-modal-close" aria-label="閉じる">×</button>
+      </div>
+      <div id="pwa-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="whole-canvas.js?v=10"></script>
+  <script src="pwa.js?v=1"></script>
 </body>
 </html>

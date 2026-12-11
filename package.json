@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
-    "build": "node --check server.mjs && node --check whole-canvas.js && node --check whole-canvas-touch.js",
-    "lint": "node --check server.mjs && node --check whole-canvas.js && node --check whole-canvas-touch.js && node --check game.js && node --check training-ui.js && node --check audio.js && node --check bgm.js"
+    "pwa:sync": "node scripts/update-pwa-assets.mjs",
+    "build": "node scripts/update-pwa-assets.mjs && node --check server.mjs && node --check whole-canvas.js && node --check whole-canvas-touch.js && node --check pwa.js && node --check sw.js && node --check scripts/update-pwa-assets.mjs",
+    "lint": "node --check server.mjs && node --check whole-canvas.js && node --check whole-canvas-touch.js && node --check pwa.js && node --check sw.js && node --check scripts/update-pwa-assets.mjs && node --check game.js && node --check training-ui.js && node --check audio.js && node --check bgm.js"
   }
 }

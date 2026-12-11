@@ -53,5 +53,6 @@ document.addEventListener('click',event=>{const button=event.target.closest('but
  else if(id==='newBtn'||id==='continueBtn'||id==='training-start'||id==='startTurn')play('hope');
  else play('tap');
 },true);
+document.addEventListener('visibilitychange',()=>{try{if(!context)return;if(document.hidden&&context.state==='running')context.suspend().catch(()=>{});else if(!document.hidden&&context.state==='suspended')context.resume().catch(()=>{})}catch{}});
 document.addEventListener('DOMContentLoaded',()=>{sync();mount();obs.observe(document.body,{subtree:true,childList:true})});
 })();

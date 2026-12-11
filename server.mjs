@@ -52,9 +52,47 @@ const server = http.createServer((req, res) => {
 
     const ext = path.extname(resolvedPath).toLowerCase();
     const contentType = mimeTypes[ext] || 'application/octet-stream';
+    const baseName = path.basename(resolvedPath);
+    const cacheControl =
+      baseName === 'sw.js' || baseName === 'pwa-version.json' || baseName === 'manifest.webmanifest'
+        ? 'no-store, no-cache, must-revalidate'
+        : 'no-cache';
+
+    const rangeHeader = req.headers.range;
+    if (rangeHeader && stats.size > 0) {
+      const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+      if (match) {
+        let start = match[1] === '' ? 0 : Number(match[1]);
+        let end = match[2] === '' ? stats.size - 1 : Number(match[2]);
+        if (match[1] === '' && match[2] !== '') {
+          start = Math.max(0, stats.size - Number(match[2]));
+          end = stats.size - 1;
+        }
+        if (Number.isFinite(start) && Number.isFinite(end) && start >= 0 && start < stats.size) {
+          end = Math.min(end, stats.size - 1);
+          res.writeHead(206, {
+            'Content-Type': contentType,
+            'Content-Range': `bytes ${start}-${end}/${stats.size}`,
+            'Accept-Ranges': 'bytes',
+            'Content-Length': String(end - start + 1),
+            'Cache-Control': cacheControl,
+          });
+          const rStream = fs.createReadStream(resolvedPath, { start, end });
+          rStream.on('error', () => {
+            if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+            res.end('Internal Server Error');
+          });
+          rStream.pipe(res);
+          return;
+        }
+      }
+    }
+
     res.writeHead(200, {
       'Content-Type': contentType,
-      'Cache-Control': 'no-cache',
+      'Content-Length': String(stats.size),
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': cacheControl,
     });
 
     const stream = fs.createReadStream(resolvedPath);

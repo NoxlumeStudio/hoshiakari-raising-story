@@ -137,7 +137,36 @@
   function isStandaloneMode(win) {
     const nav = win.navigator || {};
     if (nav.standalone === true) return true;
-    return Boolean(win.matchMedia && win.matchMedia('(display-mode: standalone)').matches);
+    return Boolean(
+      win.matchMedia && (
+        win.matchMedia('(display-mode: standalone)').matches ||
+        win.matchMedia('(display-mode: fullscreen)').matches
+      )
+    );
+  }
+
+  function detectDeviceContext(win) {
+    const nav = win.navigator || {};
+    const ua = nav.userAgent || '';
+    const isIOS = detectIOS(win);
+    const isAndroid = /Android/i.test(ua);
+    const isPWA = isStandaloneMode(win);
+    const coarsePointer = Boolean(win.matchMedia && win.matchMedia('(pointer: coarse)').matches);
+    const screenW = (win.screen && win.screen.width) || win.innerWidth || 0;
+    const screenH = (win.screen && win.screen.height) || win.innerHeight || 0;
+    const minScreen = Math.min(screenW || 9999, screenH || 9999);
+    const isPhoneUA = /iPhone|iPod/i.test(ua) || (isAndroid && /Mobile/i.test(ua));
+    const isTabletUA = /iPad/i.test(ua) || (nav.platform === 'MacIntel' && (nav.maxTouchPoints || 0) > 1);
+    const isSmartphone = Boolean(
+      isPhoneUA || (!isTabletUA && coarsePointer && minScreen > 0 && minScreen <= 640)
+    );
+    return {
+      isIOS,
+      isAndroid,
+      isPWA,
+      isSmartphone,
+      isSmartphonePWA: isPWA && isSmartphone,
+    };
   }
 
   function mount(win) {
@@ -153,7 +182,11 @@
     const toastText = doc.getElementById('fullscreen-toast-text');
     const toastClose = doc.getElementById('fullscreen-toast-close');
     const rotateGuide = doc.getElementById('rotate-guide');
+    const rotateTitle = doc.getElementById('rotate-guide-title');
+    const rotateDesc = doc.getElementById('rotate-guide-desc');
     const rotateClose = doc.getElementById('rotate-guide-close');
+    const pwaTitleBar = doc.getElementById('pwa-title-bar');
+    const pwaUpdateBanner = doc.getElementById('pwa-update-banner');
 
     if (!frame || !holder) return;
 
@@ -163,17 +196,20 @@
     let toastTimer = null;
     let paintQueued = false;
     let settleTimers = [];
+    const sceneListeners = new Set();
 
     const query = new URLSearchParams(win.location.search);
     query.delete('canvas-preview');
+    query.delete('source');
     const targetOrigin = win.location.origin && win.location.origin !== 'null'
       ? win.location.origin
       : '*';
 
-    frame.src =
-      'desktop-game.html?ui=75' +
+    const frameUrl =
+      'desktop-game.html?ui=76' +
       (query.size ? '&' + query.toString() : '') +
       win.location.hash;
+    frame.src = frameUrl;
 
     function notifyChild() {
       try {
@@ -204,17 +240,26 @@
     }
 
     function positionToast() {
-      if (!toast || toast.hidden || !fsBtn) return;
-      const btnRect = fsBtn.getBoundingClientRect();
+      if (!toast || toast.hidden) return;
       const vp = readViewport(win, doc);
       const insets = readSafeInsets(doc, win);
-      const top = Math.min(vp.height - insets.bottom - 90, btnRect.bottom + 8);
+      let top = insets.top + 14;
+      if (fsBtn && !fsBtn.hidden) {
+        const btnRect = fsBtn.getBoundingClientRect();
+        if (btnRect.height > 0) {
+          top = Math.min(vp.height - insets.bottom - 90, btnRect.bottom + 8);
+        }
+      }
       toast.style.top = `${Math.max(insets.top + 10, top)}px`;
       toast.style.right = `${Math.max(12, insets.right + 12)}px`;
       toast.style.left = 'auto';
     }
 
     function syncFullscreenButtonState() {
+      const dev = detectDeviceContext(win);
+      doc.documentElement.dataset.pwa = dev.isPWA ? 'true' : 'false';
+      doc.documentElement.dataset.smartphonePwa = dev.isSmartphonePWA ? 'true' : 'false';
+
       if (!fsBtn || !fsLabel) return;
       const active = Boolean(getFullscreenElement(doc));
       const label = active ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
@@ -230,76 +275,80 @@
     }
 
     function positionControls(vp, insets, geom) {
-      if (!fsBtn) return;
-
-      const availRight = vp.offsetLeft + vp.width - insets.right;
+      const dev = detectDeviceContext(win);
       const availTop = vp.offsetTop + insets.top;
       const availBottom = vp.offsetTop + vp.height - insets.bottom;
       const isTitle = currentScene === 'title';
       const isFullscreen = Boolean(getFullscreenElement(doc));
-
-      // Title screen: full button with text & icon; Gameplay: discreet translucent icon anchored inside the game stage
-      const iconOnly = !isTitle;
       const topMargin = geom.top - availTop;
       const isPortrait = vp.height > vp.width * 1.1;
 
-      fsBtn.dataset.scene = currentScene;
-      fsBtn.dataset.iconOnly = iconOnly ? 'true' : 'false';
-      fsBtn.dataset.compact = 'false';
+      // Smartphone PWA hides the fullscreen toggle cleanly (zero leftover space);
+      // PC Browser, PC PWA, and Smartphone Browser preserve the existing fullscreen toggle.
+      const hideFullscreenBtn = dev.isSmartphonePWA;
 
-      if (isTitle) {
-        fsBtn.style.removeProperty('--fs-icon-size');
-        const edgeX = Math.max(10, Math.min(16, geom.width * 0.014));
-        const stageRightInset = Math.max(insets.right + edgeX, vp.width - geom.right + edgeX);
-        let topPx;
-        if (isPortrait && topMargin >= 110) {
-          // On tall portrait mobile screens, place just above the narrow title stage for easy tapping
-          const btnH = fsBtn.offsetHeight || 46;
-          topPx = Math.max(availTop + 14, geom.top - btnH - 16);
-        } else {
-          const edgeY = Math.max(14, Math.min(26, geom.height * 0.032));
-          topPx = geom.top + edgeY;
+      if (fsBtn) {
+        fsBtn.hidden = hideFullscreenBtn;
+        if (!hideFullscreenBtn) {
+          const iconOnly = !isTitle;
+          fsBtn.dataset.scene = currentScene;
+          fsBtn.dataset.iconOnly = iconOnly ? 'true' : 'false';
+          fsBtn.dataset.compact = 'false';
+
+          if (isTitle) {
+            fsBtn.style.removeProperty('--fs-icon-size');
+            const edgeX = Math.max(10, Math.min(16, geom.width * 0.014));
+            const stageRightInset = Math.max(insets.right + edgeX, vp.width - geom.right + edgeX);
+            let topPx;
+            if (isPortrait && topMargin >= 110) {
+              const btnH = fsBtn.offsetHeight || 46;
+              topPx = Math.max(availTop + 14, geom.top - btnH - 16);
+            } else {
+              const edgeY = Math.max(14, Math.min(26, geom.height * 0.032));
+              topPx = geom.top + edgeY;
+            }
+            fsBtn.style.left = 'auto';
+            fsBtn.style.right = `${Math.round(stageRightInset)}px`;
+            fsBtn.style.top = `${Math.round(topPx)}px`;
+            fsBtn.style.transform = 'none';
+          } else if (currentScene === 'training') {
+            // Keep outer letterbox bars completely empty: dock inside the green top bar right beside the BGM slider
+            const barH = geom.height * 0.064;
+            const dockedSize = Math.round(Math.max(20, Math.min(34, barH * 0.66)));
+            fsBtn.style.setProperty('--fs-icon-size', `${dockedSize}px`);
+            fsBtn.style.right = 'auto';
+            fsBtn.style.left = `${Math.round(geom.left + geom.width * 0.728 - dockedSize / 2)}px`;
+            fsBtn.style.top = `${Math.round(geom.top + (barH - dockedSize) / 2)}px`;
+            fsBtn.style.transform = 'none';
+          } else {
+            // Keep outer letterbox bars completely empty: sit neatly inside the top-right corner of the game stage
+            const cornerSize = Math.round(Math.max(22, Math.min(34, geom.height * 0.044)));
+            const stageRightPad = Math.max(insets.right + 6, vp.width - geom.right + Math.max(6, geom.width * 0.01));
+            const stageTopPad = geom.top + Math.max(6, geom.height * 0.015);
+            fsBtn.style.setProperty('--fs-icon-size', `${cornerSize}px`);
+            fsBtn.style.left = 'auto';
+            fsBtn.style.right = `${Math.round(stageRightPad)}px`;
+            fsBtn.style.top = `${Math.round(stageTopPad)}px`;
+            fsBtn.style.transform = 'none';
+          }
         }
-        fsBtn.style.left = 'auto';
-        fsBtn.style.right = `${Math.round(stageRightInset)}px`;
-        fsBtn.style.top = `${Math.round(topPx)}px`;
-        fsBtn.style.transform = 'none';
-      } else if (currentScene === 'training') {
-        // Keep outer letterbox bars completely empty: dock inside the green top bar right beside the BGM slider
-        const barH = geom.height * 0.064;
-        const dockedSize = Math.round(Math.max(20, Math.min(34, barH * 0.66)));
-        fsBtn.style.setProperty('--fs-icon-size', `${dockedSize}px`);
-        fsBtn.style.right = 'auto';
-        fsBtn.style.left = `${Math.round(geom.left + geom.width * 0.728 - dockedSize / 2)}px`;
-        fsBtn.style.top = `${Math.round(geom.top + (barH - dockedSize) / 2)}px`;
-        fsBtn.style.transform = 'none';
-      } else {
-        // Keep outer letterbox bars completely empty: sit neatly inside the top-right corner of the game stage
-        const cornerSize = Math.round(Math.max(22, Math.min(34, geom.height * 0.044)));
-        const stageRightPad = Math.max(insets.right + 6, vp.width - geom.right + Math.max(6, geom.width * 0.01));
-        const stageTopPad = geom.top + Math.max(6, geom.height * 0.015);
-        fsBtn.style.setProperty('--fs-icon-size', `${cornerSize}px`);
-        fsBtn.style.left = 'auto';
-        fsBtn.style.right = `${Math.round(stageRightPad)}px`;
-        fsBtn.style.top = `${Math.round(stageTopPad)}px`;
-        fsBtn.style.transform = 'none';
       }
 
-      // Title-screen fullscreen recommendation callout (disappears once fullscreen or gameplay begins)
+      // Title-screen fullscreen recommendation callout (disappears once fullscreen, PWA, or gameplay begins)
       if (fsPrompt && fsPromptAction) {
-        const ios = detectIOS(win);
         const supported = canUseFullscreen(doc);
         const showPrompt =
+          !hideFullscreenBtn &&
           isTitle &&
           !isFullscreen &&
-          !isStandaloneMode(win) &&
+          !dev.isPWA &&
           !dismissPrompt &&
           (!toast || toast.hidden) &&
-          (supported || ios);
+          (supported || dev.isIOS);
         fsPrompt.hidden = !showPrompt;
-        if (showPrompt) {
+        if (showPrompt && fsBtn) {
           fsPromptAction.textContent =
-            !supported && ios
+            !supported && dev.isIOS
               ? 'ホーム画面に追加で全画面プレイ可能'
               : '全画面でのプレイがおすすめです';
           const btnRect = fsBtn.getBoundingClientRect();
@@ -318,17 +367,66 @@
         }
       }
 
+      // Title-screen PWA utility bar (install button + save transfer) positioned cleanly without overlapping logo or buttons
+      if (pwaTitleBar && !pwaTitleBar.hidden && isTitle) {
+        const edgeX = Math.max(10, Math.min(18, geom.width * 0.014));
+        const edgeY = Math.max(10, Math.min(20, geom.height * 0.022));
+        if (isPortrait && topMargin >= 110) {
+          const barH = pwaTitleBar.offsetHeight || 40;
+          const topPx = Math.max(availTop + 14, geom.top - barH - 16);
+          pwaTitleBar.style.top = `${Math.round(topPx)}px`;
+          pwaTitleBar.style.bottom = 'auto';
+          if (hideFullscreenBtn) {
+            pwaTitleBar.style.left = '50%';
+            pwaTitleBar.style.right = 'auto';
+            pwaTitleBar.style.transform = 'translateX(-50%)';
+          } else {
+            pwaTitleBar.style.left = `${Math.round(Math.max(insets.left + 10, geom.left + 10))}px`;
+            pwaTitleBar.style.right = 'auto';
+            pwaTitleBar.style.transform = 'none';
+          }
+        } else {
+          const stageRightInset = Math.max(insets.right + edgeX, vp.width - geom.right + edgeX);
+          const stageBottomInset = Math.max(insets.bottom + edgeY, vp.height - geom.bottom + edgeY);
+          pwaTitleBar.style.left = 'auto';
+          pwaTitleBar.style.right = `${Math.round(stageRightInset)}px`;
+          pwaTitleBar.style.top = 'auto';
+          pwaTitleBar.style.bottom = `${Math.round(stageBottomInset)}px`;
+          pwaTitleBar.style.transform = 'none';
+        }
+      }
+
+      // Auto-update notification banner sits neatly near top-center inside safe area
+      if (pwaUpdateBanner && !pwaUpdateBanner.hidden) {
+        pwaUpdateBanner.style.top = `${Math.round(availTop + 10)}px`;
+      }
+
       positionToast();
 
       // Portrait orientation guidance for horizontal 16:9 game
       if (rotateGuide) {
-        const isPortrait = vp.height > vp.width * 1.05;
+        const portraitNow = vp.height > vp.width * 1.05;
+        if (!portraitNow) {
+          // Reset dismissal once device returns to landscape so rotating back to portrait guides again
+          dismissRotate = false;
+        }
         const isTouchOrSmall =
+          dev.isSmartphone ||
           (win.matchMedia && win.matchMedia('(pointer: coarse)').matches) ||
           Math.min(vp.width, vp.height) <= 900;
-        const shouldShow = isPortrait && isTouchOrSmall && !dismissRotate;
+        const shouldShow = portraitNow && isTouchOrSmall && !dismissRotate;
         rotateGuide.hidden = !shouldShow;
+        rotateGuide.dataset.mode = dev.isSmartphonePWA ? 'pwa' : 'browser';
         if (shouldShow) {
+          if (rotateTitle && rotateDesc) {
+            if (dev.isSmartphonePWA) {
+              rotateTitle.textContent = '端末を横向きにしてください';
+              rotateDesc.textContent = 'アプリ版では横画面・全画面でのプレイを標準としています。';
+            } else {
+              rotateTitle.textContent = '横画面でのプレイをおすすめします';
+              rotateDesc.textContent = '端末を横向きにすると、画面をより大きく快適に表示できます。';
+            }
+          }
           const bottomSpace = availBottom - geom.bottom;
           const bottomOffset =
             bottomSpace >= 96
@@ -394,33 +492,41 @@
           return;
         }
 
-        if (isStandaloneMode(win)) {
-          showToast('ホーム画面から全画面（Webアプリ）モードで起動中です。');
-          return;
-        }
-
-        const ios = detectIOS(win);
+        const dev = detectDeviceContext(win);
         if (!canUseFullscreen(doc)) {
-          showToast(
-            ios
-              ? 'iPhoneでは共有メニューから「ホーム画面に追加」し、ホーム画面から起動すると全画面でプレイできます。'
-              : 'お使いのブラウザーでは全画面表示を利用できません。このまま通常表示でプレイできます。'
-          );
+          if (dev.isPWA) {
+            showToast('ホーム画面から全画面（Webアプリ）モードで起動中です。');
+          } else {
+            showToast(
+              dev.isIOS
+                ? 'iPhoneでは共有メニューから「ホーム画面に追加」し、ホーム画面から起動すると全画面でプレイできます。'
+                : 'お使いのブラウザーでは全画面表示を利用できません。このまま通常表示でプレイできます。'
+            );
+          }
           return;
         }
 
         try {
           const ok = await requestFullscreenSafe(doc);
+          if (ok && dev.isSmartphone) {
+            try {
+              if (win.screen?.orientation?.lock) {
+                await win.screen.orientation.lock('landscape');
+              }
+            } catch {
+              // Safe fallback when orientation lock is unsupported
+            }
+          }
           if (!ok) {
             showToast(
-              ios
+              dev.isIOS
                 ? 'iPhoneでは共有メニューから「ホーム画面に追加」すると全画面でプレイできます。'
                 : '全画面表示に切り替えられませんでした。通常表示のままプレイできます。'
             );
           }
         } catch {
           showToast(
-            ios
+            dev.isIOS
               ? 'iPhoneでは共有メニューから「ホーム画面に追加」し、ホーム画面から起動すると全画面でプレイできます。'
               : 'この環境では全画面表示に切り替えられませんでした。通常表示のままプレイできます。'
           );
@@ -473,6 +579,13 @@
         if (currentScene !== data.scene) {
           currentScene = data.scene;
           doc.documentElement.dataset.scene = currentScene;
+          for (const listener of sceneListeners) {
+            try {
+              listener(currentScene);
+            } catch {
+              // Keep scene pipeline resilient
+            }
+          }
           schedulePaint();
         }
       }
@@ -496,8 +609,30 @@
       doc.addEventListener(evt, onSettle);
     }
 
+    win.ELSEN_SHELL = {
+      getScene: () => currentScene,
+      getDeviceContext: () => detectDeviceContext(win),
+      onSceneChange: (cb) => {
+        if (typeof cb === 'function') sceneListeners.add(cb);
+        return () => sceneListeners.delete(cb);
+      },
+      schedulePaint,
+      showToast,
+      reloadGameFrame: () => {
+        try {
+          if (frame.contentWindow) {
+            frame.contentWindow.location.reload();
+          } else {
+            frame.src = frameUrl;
+          }
+        } catch {
+          frame.src = frameUrl;
+        }
+      },
+    };
+
     paint();
   }
 
-  return { design, computeGeometry, mount };
+  return { design, computeGeometry, detectDeviceContext, mount };
 });
