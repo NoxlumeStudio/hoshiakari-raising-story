@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const ICONS={study:'▣',sword:'⚔',magic:'✦',art:'◈',etiquette:'❧',work:'◆',adventure:'✥',rest:'☾'};
 const ICON_WORDS={study:'本',sword:'剣',magic:'星',art:'絵筆',etiquette:'手紙',work:'金貨',adventure:'地図',rest:'寝台'};
-const AGE_PORTRAITS=[['training_character_12_13.png',12,13],['training_character_14_15.png',14,15],['training_character_16_17.png',16,17]];
+const AGE_PORTRAITS=[['training_character_12_13.webp',12,13],['training_character_14_15.webp',14,15],['training_character_16_17.webp',16,17]];
 function portraitForAge(age){return AGE_PORTRAITS.find(([,from,to])=>age>=from&&age<=to)?.[0]||AGE_PORTRAITS[2][0]}
 const CAREERS=[
  ['騎士','剣を鍛え、人々を守る道','武術90以上・体力65以上が判定の目安。武術と体力を伸ばそう。'],

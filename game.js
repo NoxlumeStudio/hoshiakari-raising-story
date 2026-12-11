@@ -17,8 +17,8 @@ const NOVEL_MEDIA={
  rest:{background:'bg_home_room.webp',portrait:'rest',place:'職人地区のわが家',lines:['「今日は本を読んで、ゆっくり過ごそうかな。」','「ひと息ついたら、また元気が出てきたよ。」']}
 };
 const PORTRAIT_STAGES=[{min:12,max:13,folder:'12'},{min:14,max:15,folder:'14'},{min:16,max:18,folder:'16'}];
-const scenePortrait=(key,years)=>{const group=PORTRAIT_STAGES.find(x=>years>=x.min&&years<=x.max)||PORTRAIT_STAGES[0];return `assets/ch_lilia_${group.folder}_${NOVEL_MEDIA[key].portrait}.png`};
-const scenePortraitFallback=(key,years)=>`assets/ch_lilia_${years>=16?'14':'12'}_${NOVEL_MEDIA[key].portrait}.png`;
+const scenePortrait=(key,years)=>{const group=PORTRAIT_STAGES.find(x=>years>=x.min&&years<=x.max)||PORTRAIT_STAGES[0];return `assets/ch_lilia_${group.folder}_${NOVEL_MEDIA[key].portrait}.webp`};
+const scenePortraitFallback=(key,years)=>`assets/ch_lilia_${years>=16?'14':'12'}_${NOVEL_MEDIA[key].portrait}.webp`;
 const EVENTS=[
 {id:'teacher',title:'学院の先生からの賞賛',text:'王立リーヴェルク学院の予備講義で、先生が算術の課題を見て「よく努力しているね」と褒めてくれた。',when:s=>s.last==='study'&&s.stats.知性>=22,choices:[['もっと学びたい',{知性:2,ストレス:3}],['感謝を伝える',{信頼度:2,社交:2}]]},
 {id:'workfail',title:'市場で小さな失敗',text:'商業地区の市場で品物の届け先を間違えてしまった。湖畔商人組合の店主は一緒に直そうと言う。',when:s=>s.last==='work',choices:[['きちんと謝り手伝う',{社交:2,疲労:6,信頼度:2}],['気持ちを切り替える',{ストレス:-6,所持金:-15}]]},

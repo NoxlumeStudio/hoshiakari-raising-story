@@ -11,11 +11,11 @@ body.cinematic-mode main{padding:0;min-height:0}
 .novel-portrait,.report-portrait{height:100%;width:100%;object-fit:contain;object-position:center bottom}
 .novel-location{position:absolute;left:1.5%;top:1.5%;z-index:7;border:1px solid #ccaf72;border-radius:50px;background:#213d2eea;color:#fff3cf;padding:.55% 2.4%;font-size:1.65cqw;font-weight:700;box-shadow:0 3px 10px #0006}
 .novel-controls{position:absolute;right:4.8%;top:1.5%;z-index:8;display:flex;gap:1cqw}
-.novel-control{background:transparent url('assets/ui_button_v2.png') center/100% 100% no-repeat;border:0;border-radius:999px;color:#fff7d8;min-width:11cqw;height:3.6cqw;padding:.2cqw 1.2cqw;font:700 1.48cqw "Yu Mincho",serif;text-shadow:0 1px 2px #0008;cursor:pointer;box-shadow:none}
+.novel-control{background:transparent url('assets/ui_button_v2.webp') center/100% 100% no-repeat;border:0;border-radius:999px;color:#fff7d8;min-width:11cqw;height:3.6cqw;padding:.2cqw 1.2cqw;font:700 1.48cqw "Yu Mincho",serif;text-shadow:0 1px 2px #0008;cursor:pointer;box-shadow:none}
 .novel-control:hover{filter:brightness(1.12)}
-.novel-dialogue{position:absolute;left:1%;right:1%;top:79%;height:20%;z-index:5;background:url('assets/ui_dialogue_v2.png') center/100% 100% no-repeat;display:flex;align-items:center;padding:1.6% 9% 1% 10%}
+.novel-dialogue{position:absolute;left:1%;right:1%;top:79%;height:20%;z-index:5;background:url('assets/ui_dialogue_v2.webp') center/100% 100% no-repeat;display:flex;align-items:center;padding:1.6% 9% 1% 10%}
 .novel-dialogue p{font-size:1.65cqw;line-height:1.55;font-weight:700;margin:0;width:100%;max-height:90%;overflow:hidden}
-.novel-name,.report-name{position:absolute;left:4.6%;top:-13%;width:19%;height:35%;background:url('assets/ui_nameplate_v2.png') center/100% 100% no-repeat;display:grid;place-items:center;color:#f8efd5;text-shadow:0 2px 2px #14291e;font:700 1.55cqw "Yu Mincho",serif;white-space:nowrap;overflow:hidden;padding:0 2.5%}
+.novel-name,.report-name{position:absolute;left:4.6%;top:-13%;width:19%;height:35%;background:url('assets/ui_nameplate_v2.webp') center/100% 100% no-repeat;display:grid;place-items:center;color:#f8efd5;text-shadow:0 2px 2px #14291e;font:700 1.55cqw "Yu Mincho",serif;white-space:nowrap;overflow:hidden;padding:0 2.5%}
 .novel-counter{position:absolute;right:6%;bottom:12%;font-size:1.2cqw;color:#806e4c}
 .report-stage{background:linear-gradient(120deg,#a4a07a,#e7d2a1 60%,#594e36)}
 .report-ambience{background:radial-gradient(circle at 18% 22%,#b7b49a,#658475 48%,#253e37)}
@@ -27,8 +27,8 @@ body.cinematic-mode main{padding:0;min-height:0}
 .report-name{z-index:7;top:77.5%;left:3%;width:23%;height:7%;padding:0 3%}
 .report-panel:has(.report-details[open]){overflow:auto}
 .report-trust-note{margin:.3cqw .1cqw;font-size:1cqw;line-height:1.45;color:#885343}
-.report-comment{position:absolute;left:1%;bottom:2%;width:67%;min-height:18%;z-index:5;background:url('assets/ui_dialogue_v2.png') center/100% 100% no-repeat;padding:1.5% 5% 2.5% 7%;display:flex;align-items:center}.report-comment p{font-size:1.65cqw;line-height:1.55;font-weight:700;margin:0;max-height:100%;overflow:hidden}.report-comment-name{display:none}
-.report-next{position:absolute;right:2%;bottom:6%;width:29%;height:11%;z-index:6;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0 1cqw;overflow:hidden;white-space:nowrap;background:url('assets/ui_button_v2.png') center/100% 100% no-repeat;border:0;color:#fff6d9;font:700 1.83cqw/1.1 "Yu Mincho",serif;cursor:pointer;text-shadow:0 2px 2px #10271b}
+.report-comment{position:absolute;left:1%;bottom:2%;width:67%;min-height:18%;z-index:5;background:url('assets/ui_dialogue_v2.webp') center/100% 100% no-repeat;padding:1.5% 5% 2.5% 7%;display:flex;align-items:center}.report-comment p{font-size:1.65cqw;line-height:1.55;font-weight:700;margin:0;max-height:100%;overflow:hidden}.report-comment-name{display:none}
+.report-next{position:absolute;right:2%;bottom:6%;width:29%;height:11%;z-index:6;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0 1cqw;overflow:hidden;white-space:nowrap;background:url('assets/ui_button_v2.webp') center/100% 100% no-repeat;border:0;color:#fff6d9;font:700 1.83cqw/1.1 "Yu Mincho",serif;cursor:pointer;text-shadow:0 2px 2px #10271b}
 .report-next:hover{filter:brightness(1.12)}
 @media(max-aspect-ratio:10/12){.novel-screen,.report-screen{height:100dvh}.novel-stage,.report-stage{width:100vw;max-height:100dvh}.novel-dialogue p{font-size:2cqw}.novel-control{font-size:1.7cqw}}
 @media(max-height:420px){.novel-control{min-height:28px;font-size:12px}.novel-dialogue p{font-size:max(12px,1.65cqw)}.report-next{font-size:1.83cqw}}
